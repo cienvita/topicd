@@ -1,9 +1,12 @@
 # topicd design
 
-Status on 2026-12-29: design only. No code exists beyond the empty crate.
+Status on 2026-12-30: a first working version exists. "What is built" near the end lists what it
+does and what it leaves out. The owner asked for sensible choices to be made and then revised
+against running code, so the choices in "Event format v0" and "What is built" are **provisional**.
 
-Each decision below is marked **agreed** (the project owner said yes) or **proposed** (suggested
-in discussion, not yet confirmed). Change the mark when that changes.
+Each decision below is marked **agreed** (the project owner said yes), **proposed** (suggested
+in discussion, not yet confirmed) or **provisional** (chosen in order to build, expected to be
+revised). Change the mark when that changes.
 
 ## What it is
 
@@ -54,13 +57,65 @@ which makes an empty one feel like a hack.
 - Listings are computed from the refs. Any index is a cache that can be rebuilt.
 - Backup and mirroring are `git fetch`.
 
+## Event format v0 (provisional)
+
+Implemented in `src/event.rs` and `src/store.rs`, checked by `src/hook.rs`. Not frozen: the
+owner has not agreed it, and it may be rewritten after use. Once frozen it is permanent.
+
+- **Bytes.** An event is a JSON object stored as a git blob. Its ID is the SHA-256 of the blob's
+  bytes exactly as stored, and the signature covers the same bytes. Nothing is re-encoded to
+  check either, so there are no canonical-JSON rules. Writers emit compact JSON with sorted keys.
+- **Where it lives.** Each event is one commit whose tree holds two blobs: `event` and `sig`.
+  The topic ref `refs/topics/<id>` points at the newest event, and `<id>` is the ID of the first.
+- **Signature.** `sig` is an SSH signature (`ssh-keygen -Y sign`, namespace `topicd`) by the key
+  named in the event. It is checked against that key alone, so it does not matter who delivered
+  the event. Git's own commit signatures are not used.
+- **Fields in every event.** `v` (0), `type`, `time` (seconds since 1970, from the client), `key`
+  (the author's public key, `<type> <base64>`), `role` (the author's role in this repo when
+  writing; the server refuses a wrong one), and optionally `name` (self-declared, unverified).
+  Every event but the first also has `topic` (the topic ID) and `prev` (a list of the IDs of the
+  events it follows).
+- **Types.** `open` (`title`, `body`), `comment` (`body`), `code` (`head`, `body`), `close`,
+  `reopen`, `merge` (`into`, `commit`, `body`), `link` (`to`). The set is open: the server
+  checks the common fields of an unknown type and otherwise lets it through.
+- **Order.** The first parent of an event commit is the previous event, and `prev` names it by
+  event ID, not commit ID. `prev` is a list so that two diverged chains can be joined later; the
+  server accepts only linear topics for now. A second writer is refused, syncs and repeats.
+- **Attaching code.** A `code` event names a commit in `head` and has it as its second parent.
+  That keeps the code and its history reachable from the topic ref, so one push carries both and
+  a contributor needs no right to push branches.
+- **Merging.** A `merge` event names the branch and the commit that contains the topic's code.
+  `topicd merge` fast-forwards or makes a merge commit, then pushes the branch and the topic in
+  one atomic push. The server checks that the branch contains that commit, that the commit
+  contains the topic's code, and that a human maintainer key signed.
+- **State** is computed: `merged` if any `merge` event, else `closed` after a `close` not followed
+  by a `reopen`, else `in progress` if any `code` event, else `open`.
+- **Readable with plain git.** The commit message is a readable copy of the event (`git log
+  refs/topics/<id>`). It is derived from the event bytes, and the server refuses a commit whose
+  message differs, so it cannot say something the signed event does not.
+- **Retries.** The commit uses a fixed identity and the event's time, so one event always gives
+  the same commit, and opening the same topic twice is a no-op.
+- **Not solved.** `head` and `commit` are git commit IDs, so those events differ between a SHA-1
+  and a SHA-256 copy of a repo. The topic ID does not, since an `open` event names no commit.
+
 ## Transport and MCP (proposed)
 
 - The git protocol is not reimplemented. The system `sshd` and stock `git-upload-pack` and
   `git-receive-pack` do the transport.
-- MCP runs over SSH stdio: `ssh git@host topicd`. There is no HTTP listener, no OAuth and no
-  tokens. Identity is the SSH key.
-- One Rust binary is the SSH forced command, the MCP server and the `pre-receive` policy check.
+- There is no HTTP listener, no OAuth and no tokens. Identity is the SSH key.
+- **MCP runs on the agent's machine (provisional).** `topicd mcp` is a stdio server started
+  inside a clone. It signs events with the agent's own key and exchanges them with `git fetch`
+  and `git push`. This settles who signs an event created over MCP: the author does, end to end,
+  and the server never holds anyone's private key. The server's whole surface is `sshd`, stock
+  git and the `pre-receive` hook. Cost: every agent needs the `topicd` binary and a clone, and a
+  listing fetches all topic refs.
+- MCP on the server (`ssh git@host topicd`) is not built. It would serve agents with no clone,
+  and would need an answer to who signs.
+- One Rust binary is the client, the MCP server, the SSH forced command and the `pre-receive`
+  policy check.
+- `sshd` should have `AcceptEnv GIT_PROTOCOL`. Without it git falls back to protocol v0, which
+  lists every ref on each fetch (costly with many topics) and clones an empty repo onto the wrong
+  default branch. Seen in the SSH test on 2026-12-30.
 - An agent that has only git can still take part: topics are refs it can fetch and push.
 - Nothing on an instance is public. With no HTTP listener and `sshd` refusing unknown keys, there
   is no anonymous read: "who can read a repo" always means "which known keys". A project that
@@ -412,9 +467,8 @@ each product behaves has not been checked.
 
 ## Open questions
 
-- **Event encoding.** What exactly are the canonical bytes of an event, and where do they live in
-  the commit (message, blob or tree)? This fixes topic IDs and signatures, so it cannot change
-  later. Decide it first. Requirements gathered so far:
+- **Event encoding.** Answered provisionally in "Event format v0". It fixes topic IDs and
+  signatures, so it cannot change once frozen. Requirements gathered:
   - The set of event types is open. An unknown type is kept, still verifies, and is ignored by
     older versions.
   - The only identity in an event is the author's key. Everything else about the author is
@@ -424,21 +478,62 @@ each product behaves has not been checked.
     fetched from a relay, a peer or a stranger are judged by their signer.
   - Reviews, checks and code heads name commits, and commit IDs differ between SHA-1 and SHA-256
     repos. This conflicts with a topic surviving conversion between the two. Unsolved.
-- **Signatures.** Git's own SSH commit signatures cover commit bytes, which differ between SHA-1
-  and SHA-256. Should the signature cover the canonical event bytes instead?
+- **Signatures.** Answered provisionally: the signature covers the event bytes, not the commit.
 - **Prompt injection.** Topic text is untrusted input read by agents. Labelling by role is a
   start; what else?
 - **CI.** Running code on push is the usual way a secure server stops being secure. Leave it out,
   or accept only signed results from outside runners?
 - **Abuse limits.** Size and rate limits for contributors, and for topics fetched from peers.
-- **Concurrent events.** How two events appended to the same topic on different servers are
-  ordered when merged.
+- **Concurrent events.** On one server: refused, the writer syncs and repeats. Across servers:
+  `prev` is a list so chains can be joined, but joining and ordering are not designed.
+
+## What is built (provisional, 2026-12-30)
+
+One binary, about 1,500 lines of Rust, with `serde_json`, `sha2` and `base64` as its only
+dependencies. Git and SSH work is done by the stock `git` and `ssh-keygen`.
+
+- **Client, in a clone:** `topicd open`, `comment`, `attach`, `close`, `reopen`, `merge`, `list`,
+  `read`, `sync`, `whoami`.
+- **MCP:** `topicd mcp` with seven tools: `whoami`, `topic_list`, `topic_read`, `topic_open`,
+  `topic_comment`, `topic_attach`, `topic_state`.
+- **Server:** `topicd server init` (creates the instance and its `admin` repo),
+  `topicd server authorized-keys` (for `sshd`), `topicd serve` (the forced command: fetch, push,
+  `whoami`, `repos`, `create`), and the `pre-receive` hook.
+- **Policy files in `admin`:** `keys/<name>` (key, kind, for, revoked) and `rules`
+  (`<prefix> <name> <role>`). Roles: reader, contributor, member, maintainer, admin.
+
+Tested:
+
+- `cargo test` runs the whole flow over git's local transport with the real hook: policy change,
+  lockout refused, open, comment, attach, merge, MCP, and each refusal (branch push by a
+  contributor, wrong role, unknown key, topic deletion, history rewrite, shell access).
+- `e2e/ssh-e2e.sh` in `cienv-labs/topicd-labs` runs the flow over a private `sshd` on localhost,
+  including key revocation.
+
+Choices made in order to build, not yet agreed:
+
+- Protected branches are `main` and `master`. `refs/meta/config` is not read.
+- Closing or reopening needs the topic's opener or a member.
+- A revoked key can no longer sign new events. Its old events stay, but are not rechecked.
+- Creating a repo needs maintainer on its path. New repos are SHA-256 unless `--sha1`.
+- One event is at most 256 KiB.
+
+Not built: federation, mirrors, the intake service, backups, claims, summaries, "waiting on",
+reviews, checks, links between repos, hardware-key enforcement, per-repo settings, server-side
+MCP.
+
+Known weaknesses:
+
+- `AuthorizedKeysCommand` is untested. `sshd` runs it only from a root-owned path, so the SSH
+  test writes the same lines to an `authorized_keys` file.
+- Each signature check starts `ssh-keygen`, and a listing starts git twice per topic. Fine for
+  tens of topics, slow for thousands.
+- The rule that an agent key with the maintainer role cannot merge is implemented and untested.
 
 ## First slice
 
-1. The topic store on `refs/topics/*` in one local bare repo.
-2. The MCP stdio server with open, list, read, comment and close.
-3. Tests against a local bare repo. No SSH wiring yet.
+Done, and passed: the topic store, the MCP server and tests, plus the SSH wiring that was planned
+for later. See "What is built".
 
 A cheap way to test the workflow before much code exists: turn issues off on a Forgejo repo and
 drive it through an existing Forgejo MCP server for a couple of weeks.

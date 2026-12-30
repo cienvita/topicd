@@ -7,3 +7,6 @@ repository = "https://github.com/cienvita/topicd"
 description = "A small git server where all collaboration happens in topics, driven over MCP"
 
 [dependencies]
+serde_json = "1"
+sha2 = "0.10"
+base64 = "0.22"
