@@ -489,7 +489,7 @@ each product behaves has not been checked.
 
 ## What is built (provisional, 2026-12-30)
 
-One binary, about 1,500 lines of Rust, with `serde_json`, `sha2` and `base64` as its only
+One binary, about 1,900 lines of Rust, with `serde_json`, `sha2` and `base64` as its only
 dependencies. Git and SSH work is done by the stock `git` and `ssh-keygen`.
 
 - **Client, in a clone:** `topicd open`, `comment`, `attach`, `close`, `reopen`, `merge`, `list`,
