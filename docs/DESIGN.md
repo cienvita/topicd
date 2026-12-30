@@ -397,6 +397,8 @@ conflicts with "small".
   (`gh api -X POST user/repos -f name=NAME -f hash_algorithm=sha256`). `gh repo create` makes a
   SHA-1 repo, and pushing to that fails with "the receiving end does not support this
   repository's hash algorithm". topicd's own repo is SHA-256 (created that way on 2026-12-29).
+- topicd's own GitHub repo is SHA-256, and GitHub Actions (`actions/checkout@v7`) built and tested
+  it on Linux and macOS on 2026-12-30. `cargo install --git` on a SHA-256 repo is untested.
 - Git 2.43 creates SHA-256 repos correctly (tested) and defaults to SHA-1.
 
 ## Large files: no LFS for now (agreed)

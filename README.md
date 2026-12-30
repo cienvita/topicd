@@ -37,8 +37,8 @@ and labelled with its author's key and role, so that an agent reading it can tre
 
 ## Build
 
-Needs Rust, `git` 2.38 or newer and OpenSSH 8.2 or newer (`ssh-keygen -Y`). Developed and tested
-on Linux. macOS is expected to work and has not been tried yet. Windows is not supported.
+Needs Rust, `git` 2.38 or newer and OpenSSH 8.2 or newer (`ssh-keygen -Y`). Developed on Linux;
+CI also builds and tests on macOS. Windows is not supported.
 
 ```sh
 cargo build --release      # the binary is target/release/topicd
@@ -174,7 +174,8 @@ What backs it:
   event with the wrong role or from an unknown key, deleting a topic, rewriting its history, a
   policy that locks everyone out, and shell access over SSH.
 - The same flow over a real `sshd` on loopback, including locking out a revoked key.
-- CI is set up to build, test and lint every push and pull request on Linux and macOS.
+- CI builds, tests and lints every push and pull request on Linux and macOS, and runs the SSH
+  test on Linux.
 
 What it has not had: an independent code review, a security audit, or real use. It is a very
 young project and the event format is not frozen. Do not put it on the internet, and do not keep
