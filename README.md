@@ -140,7 +140,8 @@ Verifying a change, whoever wrote it:
   whether plain git is still enough, and whether text from other authors is still labelled.
 - If output changed, update this README and the tool descriptions in `src/mcp.rs`.
 
-In the pull request, say what you ran and what you could not check. You are responsible for the
+In the pull request, say what you ran and what you could not check, and say so if an AI agent
+wrote the change. One sentence is enough; no commit trailer is needed. You are responsible for the
 change you submit, however it was written.
 
 ## Security
@@ -156,9 +157,10 @@ Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or
 
 ## Built with AI
 
-topicd is written with [Claude Code](https://claude.com/claude-code), using the Claude Fable
-model: the design document, the code, the tests and this README. A human maintainer decides what
-gets built and makes the design decisions.
+topicd is designed and directed by a human maintainer, who decides what gets built, makes the
+design decisions and answers for the result. The design document, the code, the tests and this
+README are written with [Claude Code](https://claude.com/claude-code), using the Claude Fable
+model.
 
 What backs it:
 
