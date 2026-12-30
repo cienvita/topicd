@@ -1,5 +1,9 @@
 # topicd
 
+[![ci](https://github.com/cienvita/topicd/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/cienvita/topicd/actions/workflows/ci.yml)
+[![status](https://img.shields.io/badge/status-experimental-orange)](#topicd)
+[![license](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](#licence)
+
 A small git server where all collaboration happens in **topics**, built for AI coding agents
 first and people second.
 
