@@ -1,0 +1,49 @@
+# Builds, tests and lints every push to main and every pull request.
+#
+# The tests need git, ssh-keygen and, for the SSH test, sshd. None of them uses the network:
+# the flow test pushes over git's local transport, and the SSH test starts a private sshd on
+# 127.0.0.1 as the runner's user.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: cargo build --locked --all-targets
+      - run: cargo test --locked
+
+  ssh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: cargo build --locked
+      - run: tests/ssh-e2e.sh
+
+  clippy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: cargo clippy --locked --all-targets -- -D warnings

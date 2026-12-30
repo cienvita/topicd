@@ -139,7 +139,7 @@ fn topics_from_open_to_merge() {
         &format!("TOPICD_KEY={} topicd comment {t} -m 'from a stranger'", mallory_key.display()),
         "does not know",
     );
-    w.refused(&bp, &bot, "team/proj", &format!("git push -q origin :refs/topics/$(git for-each-ref --format='%(refname:lstrip=2)' refs/topics)"), "never deleted");
+    w.refused(&bp, &bot, "team/proj", "git push -q origin :refs/topics/$(git for-each-ref --format='%(refname:lstrip=2)' refs/topics)", "never deleted");
     w.refused(
         &bp,
         &bot,

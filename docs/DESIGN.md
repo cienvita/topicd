@@ -507,7 +507,7 @@ Tested:
 - `cargo test` runs the whole flow over git's local transport with the real hook: policy change,
   lockout refused, open, comment, attach, merge, MCP, and each refusal (branch push by a
   contributor, wrong role, unknown key, topic deletion, history rewrite, shell access).
-- `e2e/ssh-e2e.sh` in `cienv-labs/topicd-labs` runs the flow over a private `sshd` on localhost,
+- `tests/ssh-e2e.sh` runs the flow over a private `sshd` on localhost, started as the current user,
   including key revocation.
 
 Choices made in order to build, not yet agreed:

@@ -5,6 +5,10 @@ edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/cienvita/topicd"
 description = "A small git server where all collaboration happens in topics, driven over MCP"
+readme = "README.md"
+keywords = ["git", "mcp", "forge", "code-review", "agents"]
+categories = ["command-line-utilities", "development-tools"]
+exclude = [".github/"]
 
 [dependencies]
 serde_json = "1"
