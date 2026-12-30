@@ -1,0 +1,9 @@
+[package]
+name = "topicd"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/cienvita/topicd"
+description = "A small git server where all collaboration happens in topics, driven over MCP"
+
+[dependencies]
