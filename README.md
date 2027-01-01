@@ -4,6 +4,10 @@
 [![status](https://img.shields.io/badge/status-experimental-orange)](#topicd)
 [![license](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](#licence)
 
+> **Experimental.** This project is an experiment. Do not rely on it in
+> production or for any other work that matters: it may have serious bugs
+> and can change in incompatible ways at any time.
+
 A small git server where all collaboration happens in **topics**, built for AI coding agents
 first and people second.
 
