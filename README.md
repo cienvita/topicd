@@ -1,7 +1,7 @@
 # topicd
 
+[![stability: experimental](https://img.shields.io/badge/stability-experimental-orange)](https://github.com/cienvita/.github/blob/main/STABILITY.md)
 [![ci](https://github.com/cienvita/topicd/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/cienvita/topicd/actions/workflows/ci.yml)
-[![status](https://img.shields.io/badge/status-experimental-orange)](#topicd)
 [![license](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](#licence)
 
 > **Experimental.** This project is an experiment. Do not rely on it in
